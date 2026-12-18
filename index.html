@@ -5,28 +5,39 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Air Writer</title>
 <style>
-:root{--bg:#0b0b0f;--ink:#f2f2f5;--dim:#8a8a96;--acc:#ff3b30}
+:root{--bg:#0b0b0f;--ink:#f2f2f5;--dim:#8a8a96;--acc:#ff3b30;--card:#16161c}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;overflow:hidden;touch-action:none}
-#setup{position:absolute;inset:0;overflow:auto;padding:20px;max-width:560px;margin:0 auto;touch-action:auto}
-h1{font-size:28px;margin:4px 0 4px}
-p.s{color:var(--dim);margin:0 0 16px;font-size:14px}
+.page{position:absolute;inset:0;overflow:auto;padding:20px;max-width:560px;margin:0 auto;touch-action:auto}
+h1{font-size:28px;margin:4px 0}
+h2{font-size:20px;margin:20px 0 6px}
+p.s{color:var(--dim);margin:0 0 14px;font-size:14px}
 label{display:block;margin:12px 0 4px;font-size:14px;color:var(--dim)}
-input[type=text],select{width:100%;font-size:18px;padding:10px;border-radius:8px;border:1px solid #333;background:#16161c;color:var(--ink)}
+input[type=text],select{width:100%;font-size:18px;padding:10px;border-radius:8px;border:1px solid #333;background:var(--card);color:var(--ink)}
 input[type=range]{width:100%}
-.row{display:flex;gap:12px}.row>div{flex:1}
-.chk{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--ink)}
-button{font-size:18px;padding:14px;border:0;border-radius:10px;background:var(--acc);color:#fff;width:100%;margin-top:16px;font-weight:600}
+.row{display:flex;gap:12px}.row>*{flex:1}
+.chk{display:flex;align-items:center;gap:8px;margin:10px 0}
+.chk label{margin:0;color:var(--ink)}
+button{font-size:17px;padding:13px;border:0;border-radius:10px;background:var(--acc);color:#fff;width:100%;margin-top:12px;font-weight:600}
 button.sec{background:#26262e}
-#run{position:absolute;inset:0;display:none}
+.card{background:var(--card);border-radius:10px;padding:12px 14px;margin-top:12px;font-size:14px}
+.card b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:4px 0;border-bottom:1px solid #26262e}td:last-child{text-align:right;color:var(--ink)}td:first-child{color:var(--dim)}
+.full{position:absolute;inset:0;display:none}
 canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;left:8px;top:8px;font:12px/1.3 ui-monospace,monospace;color:#666;pointer-events:none;white-space:pre}
-#exit{position:absolute;right:8px;top:8px;width:auto;margin:0;padding:8px 12px;font-size:14px;background:#222;color:#aaa}
+.corner{position:absolute;right:8px;top:8px;width:auto;margin:0;padding:8px 12px;font-size:14px;background:#222;color:#aaa}
+#calTxt{position:absolute;left:0;right:0;top:12%;text-align:center;padding:0 20px;pointer-events:none}
+#calTxt .big{font-size:30px;font-weight:700}
+#calBar{position:absolute;left:10%;right:10%;bottom:12%;height:10px;background:#222;border-radius:5px;overflow:hidden}
+#calBar i{display:block;height:100%;width:0;background:var(--acc)}
 details{margin-top:14px}summary{color:var(--dim)}
+#file{display:none}
 </style>
 </head>
 <body>
-<div id="setup">
+
+<div id="setup" class="page">
   <h1>Air Writer</h1>
   <p class="s">Wave your phone side to side with the screen facing the viewer. One column of light "LEDs" flashes on each swing to spell your message in the air. Best in a dark room, or with a long-exposure photo.</p>
   <label for="msg">Message (A–Z, 0–9, ! ? . - and ♥)</label>
@@ -36,44 +47,70 @@ details{margin-top:14px}summary{color:var(--dim)}
     <div><label for="colw">Column width: <span id="colwV"></span> px</label><input type="range" id="colw" min="2" max="60" value="14"></div>
   </div>
   <label for="col">Colour</label>
-  <select id="col"><option value="#ff2a1a">Red (like the original LEDs)</option><option value="#ffffff">White</option><option value="#29ff6a">Green</option><option value="#2f8bff">Blue</option><option value="rainbow">Rainbow by column</option></select>
+  <select id="col"><option value="#ffffff">White (brightest)</option><option value="#ff2a1a">Red (like the original LEDs)</option><option value="#29ff6a">Green</option><option value="#2f8bff">Blue</option><option value="rainbow">Rainbow by column</option></select>
+
+  <h2>Calibration</h2>
+  <div class="card" id="calStatus">Not calibrated. Using default settings.</div>
+  <button id="calGo" class="sec">Calibrate my swing</button>
+  <div class="row"><button id="save" class="sec">Save JSON</button><button id="load" class="sec">Load JSON</button></div>
+  <input type="file" id="file" accept="application/json,.json">
+
   <details>
-    <summary>Tuning</summary>
+    <summary>Manual tuning</summary>
     <label for="axis">Motion source</label>
     <select id="axis">
-      <option value="gamma">Gyro: turn about vertical axis (default)</option>
+      <option value="gamma">Gyro: turn about vertical axis</option>
       <option value="alpha">Gyro: turn about screen axis</option>
+      <option value="beta">Gyro: turn about horizontal axis</option>
       <option value="ax">Accelerometer: sideways</option>
       <option value="sim">Simulated swing (no sensors, for testing)</option>
     </select>
     <label for="thr">Swing threshold: <span id="thrV"></span></label><input type="range" id="thr" min="10" max="300" value="60">
     <label for="mar">Dead zone at each end: <span id="marV"></span>%</label><input type="range" id="mar" min="0" max="40" value="15">
     <label for="sim">Simulated swing time: <span id="simV"></span> ms</label><input type="range" id="sim" min="150" max="1500" value="450">
-    <div class="chk"><input type="checkbox" id="strobe" checked><label for="strobe" style="margin:0;color:inherit">Black frame between columns (sharper)</label></div>
-    <div class="chk"><input type="checkbox" id="both" checked><label for="both" style="margin:0;color:inherit">Draw on both swing directions</label></div>
-    <div class="chk"><input type="checkbox" id="flip"><label for="flip" style="margin:0;color:inherit">Flip direction (if text appears mirrored)</label></div>
-    <div class="chk"><input type="checkbox" id="dbg" checked><label for="dbg" style="margin:0;color:inherit">Show debug readout</label></div>
+    <div class="chk"><input type="checkbox" id="curve" checked><label for="curve">Use calibrated speed curve (even letter spacing)</label></div>
+    <div class="chk"><input type="checkbox" id="strobe" checked><label for="strobe">Black frame between columns (sharper)</label></div>
+    <div class="chk"><input type="checkbox" id="both" checked><label for="both">Draw on both swing directions</label></div>
+    <div class="chk"><input type="checkbox" id="flip"><label for="flip">Flip direction (if text appears mirrored)</label></div>
+    <div class="chk"><input type="checkbox" id="dbg" checked><label for="dbg">Show debug readout</label></div>
   </details>
   <button id="go">Start</button>
   <p class="s" style="margin-top:12px">Tap the top-right button to stop. On iPhone, Safari asks for motion access the first time, and the page has to be served over HTTPS.</p>
 </div>
 
-<div id="run"><canvas id="c"></canvas><div id="hud"></div><button id="exit">Stop</button></div>
+<div id="run" class="full"><canvas id="c"></canvas><div id="hud"></div><button class="corner" id="exit">Stop</button></div>
+
+<div id="cal" class="full">
+  <div id="calTxt"><div class="big" id="calBig">Get ready</div><p class="s" id="calSub"></p></div>
+  <div id="calBar"><i id="calFill"></i></div>
+  <button class="corner" id="calStop">Cancel</button>
+</div>
+
+<div id="res" class="page" style="display:none">
+  <h1>Your swing</h1>
+  <p class="s" id="resNote"></p>
+  <div class="card"><table id="resTbl"></table></div>
+  <button id="apply">Use these settings</button>
+  <button id="resSave" class="sec">Save as JSON</button>
+  <button id="redo" class="sec">Try again</button>
+  <button id="back" class="sec">Back</button>
+</div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-// 5x7 font, rows top->bottom, 5-bit hex
-const F={A:"0E11111F111111",B:"1E11111E11111E",C:"0E11101010110E",D:"1E11111111111E",E:"1F10101E10101F",F:"1F10101E101010",G:"0E1110171111 0F",H:"1111111F111111",I:"0E04040404040E",J:"07020202021 20C",K:"11121418141211",L:"1010101010101F",M:"111B1515111111",N:"11111915131111",O:"0E11111111110E",P:"1E11111E101010",Q:"0E11111115120D",R:"1E11111E141211",S:"0F10100E01011E",T:"1F040404040404",U:"1111111111110E",V:"1111111111 0A04",W:"1111111515150A",X:"11110A040A1111",Y:"11110A04040404",Z:"1F01020408101F",
-"0":"0E111315 19110E","1":"040C040404040E","2":"0E11010204081F","3":"1F02040201110E","4":"02060A121F0202","5":"1F101E0101110E","6":"0608101E11110E","7":"1F010204080808","8":"0E11110E11110E","9":"0E11110F01020C",
-" ":"00000000000000","!":"04040404040004","?":"0E110102040004",".":"0000000000 0C0C","-":"0000001F000000","♥":"000A1F1F0E0400"};
-for(const k in F)F[k]=F[k].replace(/\s/g,'');
+const show=id=>{for(const p of["setup","run","cal","res"])$(p).style.display=p===id?"block":"none"};
+
+// 5x7 font, rows top->bottom, 5-bit hex per row
+const F={A:"0E11111F111111",B:"1E11111E11111E",C:"0E11101010110E",D:"1E11111111111E",E:"1F10101E10101F",F:"1F10101E101010",G:"0E11101711110F",H:"1111111F111111",I:"0E04040404040E",J:"0702020202120C",K:"11121418141211",L:"1010101010101F",M:"111B1515111111",N:"11111915131111",O:"0E11111111110E",P:"1E11111E101010",Q:"0E11111115120D",R:"1E11111E141211",S:"0F10100E01011E",T:"1F040404040404",U:"1111111111110E",V:"11111111110A04",W:"1111111515150A",X:"11110A040A1111",Y:"11110A04040404",Z:"1F01020408101F",
+"0":"0E11131519110E","1":"040C040404040E","2":"0E11010204081F","3":"1F02040201110E","4":"02060A121F0202","5":"1F101E0101110E","6":"0608101E11110E","7":"1F010204080808","8":"0E11110E11110E","9":"0E11110F01020C",
+" ":"00000000000000","!":"04040404040004","?":"0E110102040004",".":"00000000000C0C","-":"0000001F000000","♥":"000A1F1F0E0400"};
 
 function columns(text){
   const cols=[];
   for(const ch of text.toUpperCase()){
-    const g=F[ch]??F["?"];
-    const rows=[];for(let r=0;r<7;r++)rows.push(parseInt(g.substr(r*2,2),16));
+    const g=F[ch]??F["?"],rows=[];
+    for(let r=0;r<7;r++)rows.push(parseInt(g.substr(r*2,2),16));
     for(let x=4;x>=0;x--){let c=0;for(let r=0;r<7;r++)if(rows[r]>>x&1)c|=1<<r;cols.push(c)}
     cols.push(0);
   }
@@ -81,99 +118,267 @@ function columns(text){
   return cols;
 }
 
-// slider labels
-for(const id of["size","colw","thr","mar","sim"]){const u=()=>$(id+"V").textContent=$(id).value;$(id).oninput=u;u()}
-// remember settings
-const keys=["msg","size","colw","col","axis","thr","mar","sim","strobe","both","flip","dbg"];
-try{const s=JSON.parse(localStorage.getItem("airwriter")||"{}");for(const k of keys)if(k in s){const e=$(k);e.type==="checkbox"?e.checked=s[k]:e.value=s[k];e.oninput?.()}}catch(e){}
-function save(){try{const s={};for(const k of keys){const e=$(k);s[k]=e.type==="checkbox"?e.checked:e.value}localStorage.setItem("airwriter",JSON.stringify(s))}catch(e){}}
+// ---------- settings ----------
+for(const id of["size","colw","thr","mar","sim"]){const u=()=>$(id+"V").textContent=$(id).value;$(id).addEventListener("input",u);u()}
+const keys=["msg","size","colw","col","axis","thr","mar","sim","curve","strobe","both","flip","dbg"];
+let calib=null; // calibration profile
+function getSettings(){const s={};for(const k of keys){const e=$(k);s[k]=e.type==="checkbox"?e.checked:(e.type==="range"?+e.value:e.value)}return s}
+function setSettings(s){for(const k of keys)if(s&&k in s){const e=$(k);e.type==="checkbox"?e.checked=!!s[k]:e.value=s[k];e.dispatchEvent(new Event("input"))}}
+function persist(){try{localStorage.setItem("airwriter",JSON.stringify({settings:getSettings(),calibration:calib}))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem("airwriter")||"null");if(s){setSettings(s.settings||s);calib=s.calibration||null}}catch(e){}
+updateCalStatus();
 
-const cv=$("c"),ctx=cv.getContext("2d");
-let cfg,cols,running=false,wake=null;
+function updateCalStatus(){
+  const c=calib;
+  $("calStatus").innerHTML=c
+    ?`<b>Calibrated</b> · swing ${c.swing.halfPeriodMs} ms · ${c.axis.name} · about ${c.path.widthCm} cm wide · ~${c.capacity.maxColumns} columns per swing`
+    :"Not calibrated. Using default settings.";
+}
 
-// motion state
-let rate=0,smooth=0,sign=0,lastRev=0,half=450,dir=1,revCount=0,armed=false;
+// ---------- shared motion input ----------
+let raw={ra:0,rb:0,rg:0,ax:0,ay:0,az:0,gx:0,gy:0,gz:0};
 function onMotion(e){
-  let v=0;
-  if(cfg.axis==="gamma")v=e.rotationRate?.gamma??0;
-  else if(cfg.axis==="alpha")v=e.rotationRate?.alpha??0;
-  else if(cfg.axis==="ax")v=(e.acceleration?.x??0)*40; // scale to similar range
-  rate=v;
+  const r=e.rotationRate||{},a=e.acceleration||{},g=e.accelerationIncludingGravity||{};
+  raw={ra:r.alpha||0,rb:r.beta||0,rg:r.gamma||0,ax:a.x||0,ay:a.y||0,az:a.z||0,gx:g.x||0,gy:g.y||0,gz:g.z||0};
+  if(calRec)calRec.push({t:performance.now(),...raw});
+}
+async function needMotion(){
+  if(typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission){
+    try{if(await DeviceMotionEvent.requestPermission()!=="granted"){alert("Motion access was refused.");return false}}
+    catch(e){alert("Motion access needs HTTPS and a tap: "+e.message);return false}
+  }
+  addEventListener("devicemotion",onMotion);return true;
+}
+let wake=null;
+async function goFull(){try{await document.documentElement.requestFullscreen?.()}catch(e){}try{wake=await navigator.wakeLock?.request("screen")}catch(e){}}
+function leaveFull(){try{wake?.release()}catch(e){}try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+
+// ---------- runtime ----------
+const cv=$("c"),ctx=cv.getContext("2d"),hud=$("hud");
+let cfg,cols,running=false,frameOdd=false;
+let smooth=0,sign=0,lastRev=0,half=450,dir=1,revCount=0;
+
+function rateNow(now){
+  switch(cfg.axis){
+    case"gamma":return raw.rg;case"alpha":return raw.ra;case"beta":return raw.rb;
+    case"ax":return raw.ax*40;case"sim":return Math.sin(Math.PI*now/cfg.sim)*200;
+  }return 0;
 }
 function step(now){
-  if(cfg.axis==="sim"){
-    // fake a sinusoidal swing
-    rate=Math.sin(Math.PI*now/cfg.sim)*200;
-  }
-  smooth+=(rate-smooth)*0.5;
-  const thr=cfg.thr;
-  // hysteresis: arm when rate is strong, fire reversal when sign flips
-  if(Math.abs(smooth)>thr){
+  smooth+=(rateNow(now)-smooth)*0.5;
+  if(Math.abs(smooth)>cfg.thr){
     const s=Math.sign(smooth);
-    if(sign!==0&&s!==sign&&armed){
+    if(sign!==0&&s!==sign){
       const dt=now-lastRev;
       if(dt>120&&dt<2500)half=half*0.5+dt*0.5;
       lastRev=now;dir=s;revCount++;
     }else if(sign===0){lastRev=now;dir=s}
-    sign=s;armed=true;
+    sign=s;
   }
 }
-
+// time fraction -> position fraction using calibrated speed curve
+function curvePos(p){
+  const k=calib?.swing.positionCurve;
+  if(!cfg.curve||!k||cfg.axis==="sim")return p;
+  const x=Math.max(0,Math.min(1,p))*(k.length-1),i=Math.min(k.length-2,Math.floor(x));
+  return k[i]+(k[i+1]-k[i])*(x-i);
+}
 function draw(now){
   if(!running)return;
   step(now);
   const W=cv.width,H=cv.height;
   ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
-  const p=(now-lastRev)/half; // 0..1 through current swing
-  const m=cfg.mar/100;
+  const p=(now-lastRev)/half,m=cfg.mar/100;
   let col=-1;
-  if(revCount>=1||cfg.axis==="sim"){
-    if(p>=m&&p<=1-m&&(cfg.both||dir>0)){
-      let t=(p-m)/(1-2*m);
-      let forward=dir>0;if(cfg.flip)forward=!forward;
+  if((revCount>=1||cfg.axis==="sim")&&p>=m&&p<=1-m){
+    const fwdSign=(calib?.direction.forwardSign??1)*(cfg.flip?-1:1);
+    const forward=dir===fwdSign;
+    if(cfg.both||forward){
+      const a=curvePos(m),b=curvePos(1-m);
+      let t=(curvePos(p)-a)/(b-a);
       if(!forward)t=1-t;
-      col=Math.min(cols.length-1,Math.floor(t*cols.length));
+      col=Math.max(0,Math.min(cols.length-1,Math.floor(t*cols.length)));
     }
   }
   frameOdd=!frameOdd;
   if(col>=0&&!(cfg.strobe&&frameOdd)){
-    const bits=cols[col];
-    const dpr=devicePixelRatio||1;
-    const led=(H*cfg.size/100)/7, gap=led*0.18;
-    const cw=cfg.colw*dpr, x=(W-cw)/2, y0=(H-led*7)/2;
+    const bits=cols[col],dpr=devicePixelRatio||1;
+    const led=(H*cfg.size/100)/7,gap=led*0.18,cw=cfg.colw*dpr,x=(W-cw)/2,y0=(H-led*7)/2;
     ctx.fillStyle=cfg.col==="rainbow"?`hsl(${col/cols.length*330} 100% 55%)`:cfg.col;
     for(let r=0;r<7;r++)if(bits>>r&1)ctx.fillRect(x,y0+r*led+gap/2,cw,led-gap);
   }
-  if(cfg.dbg)hud.textContent=`rate ${smooth.toFixed(0).padStart(5)}  dir ${dir>0?"→":"←"}\nswing ${half.toFixed(0)} ms  swings ${revCount}\ncols ${cols.length}  showing ${col}`;
+  if(cfg.dbg)hud.textContent=`rate ${smooth.toFixed(0).padStart(5)}  dir ${dir>0?"+":"-"}\nswing ${half.toFixed(0)} ms  swings ${revCount}\ncols ${cols.length}  showing ${col}`;
   requestAnimationFrame(draw);
 }
-let frameOdd=false;const hud=$("hud");
-
 function resize(){const d=devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d}
 addEventListener("resize",resize);
 
 $("go").onclick=async()=>{
-  save();
-  cfg={};for(const k of keys){const e=$(k);cfg[k]=e.type==="checkbox"?e.checked:(e.type==="range"?+e.value:e.value)}
-  cols=columns(cfg.msg||" ");
-  if(cfg.axis!=="sim"){
-    if(typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission){
-      try{if(await DeviceMotionEvent.requestPermission()!=="granted"){alert("Motion access was refused. Try the simulated swing in Tuning.");return}}catch(e){alert("Motion access needs HTTPS and a tap: "+e.message);return}
-    }
-    addEventListener("devicemotion",onMotion);
-  }
-  $("setup").style.display="none";$("run").style.display="block";
-  hud.style.display=cfg.dbg?"block":"none";
-  try{await document.documentElement.requestFullscreen?.()}catch(e){}
-  try{wake=await navigator.wakeLock?.request("screen")}catch(e){}
-  resize();sign=0;armed=false;revCount=0;smooth=0;lastRev=performance.now();
+  persist();cfg=getSettings();cols=columns(cfg.msg||" ");
+  if(cfg.axis!=="sim"&&!await needMotion())return;
+  show("run");hud.style.display=cfg.dbg?"block":"none";
+  await goFull();resize();
+  sign=0;revCount=0;smooth=0;lastRev=performance.now();half=calib?.swing.halfPeriodMs??450;
   running=true;requestAnimationFrame(draw);
 };
-$("exit").onclick=()=>{
-  running=false;removeEventListener("devicemotion",onMotion);
-  try{wake?.release()}catch(e){}
-  try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}
-  $("run").style.display="none";$("setup").style.display="block";
+$("exit").onclick=()=>{running=false;removeEventListener("devicemotion",onMotion);leaveFull();show("setup")};
+
+// ---------- calibration ----------
+const CAL_MS=12000;
+let calRec=null,calFrames=[],calTimer=0,calActive=false,pending=null;
+
+$("calGo").onclick=startCal;$("redo").onclick=startCal;
+async function startCal(){
+  if(!await needMotion())return;
+  show("cal");await goFull();
+  calActive=true;calRec=null;calFrames=[];
+  const t0=performance.now();
+  $("calSub").textContent="Hold the phone how you normally would, screen facing the viewer.";
+  (function countdown(){
+    if(!calActive)return;
+    const left=3-Math.floor((performance.now()-t0)/1000);
+    if(left>0){$("calBig").textContent=`Start in ${left}`;$("calFill").style.width="0";requestAnimationFrame(countdown);return}
+    $("calBig").textContent="Swing as if writing HELLO";
+    $("calSub").textContent="Start by swinging to YOUR right, then keep waving back and forth at your normal speed.";
+    calRec=[];const s0=performance.now();let last=s0;
+    (function rec(now){
+      if(!calActive)return;
+      calFrames.push(now-last);last=now;
+      $("calFill").style.width=Math.min(100,(now-s0)/CAL_MS*100)+"%";
+      if(now-s0<CAL_MS)requestAnimationFrame(rec);else finishCal();
+    })(s0);
+  })();
+}
+$("calStop").onclick=()=>{calActive=false;calRec=null;removeEventListener("devicemotion",onMotion);leaveFull();show("setup")};
+
+function finishCal(){
+  calActive=false;const rec=calRec;calRec=null;
+  removeEventListener("devicemotion",onMotion);leaveFull();
+  const r=analyse(rec,calFrames);
+  show("res");
+  if(r.error){$("resNote").textContent=r.error;$("resTbl").innerHTML="";$("apply").style.display=$("resSave").style.display="none";pending=null;return}
+  pending=r;$("apply").style.display=$("resSave").style.display="block";
+  const msgCols=columns(getSettings().msg||" ").length;
+  $("resNote").textContent=msgCols>r.capacity.maxColumns
+    ?`Your message needs ${msgCols} columns but a swing only fits about ${r.capacity.maxColumns}. Use a shorter message, or swing slower or wider.`
+    :`Your current message (${msgCols} columns) fits in one swing.`;
+  const rows=[
+    ["Main motion",r.axis.name],
+    ["Swing time (one way)",r.swing.halfPeriodMs+" ms"],
+    ["Swings detected",r.swing.count],
+    ["Speed difference right vs left",r.swing.asymmetryPct+"%"],
+    ["Dead zone at ends",r.settings.mar+"%"],
+    ["Estimated swing width",r.path.widthCm+" cm"],
+    ["Up/down wobble",r.path.wobbleCm+" cm"],
+    ["Phone tilt (roll)",r.orientation.rollDeg+"°"],
+    ["Screen refresh",r.capacity.refreshHz+" Hz"],
+    ["Columns per swing",r.capacity.maxColumns],
+    ["Sensor rate",r.sensor.rateHz+" Hz"]];
+  $("resTbl").innerHTML=rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+}
+
+const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
+const pct=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.min(s.length-1,Math.floor(q*s.length))]:0};
+const round=(x,d=0)=>+x.toFixed(d);
+
+function analyse(rec,frames){
+  if(!rec||rec.length<50)return{error:"Not enough motion data was recorded. Check that motion access is allowed and try again."};
+  const T=rec.map(s=>s.t);
+  // 1. dominant rotation axis
+  const ax=[["alpha","ra","Turn about screen axis"],["beta","rb","Turn about horizontal axis"],["gamma","rg","Turn about vertical axis"]];
+  const varOf=k=>{const v=rec.map(s=>s[k]),m=v.reduce((a,b)=>a+b,0)/v.length;return v.reduce((a,b)=>a+(b-m)**2,0)/v.length};
+  const vars=ax.map(a=>varOf(a[1]));const ai=vars.indexOf(Math.max(...vars));
+  const [axisKey,field,axisName]=ax[ai];
+  // 2. smooth that axis
+  const r=[];let sm=0;for(const s of rec){sm+=(s[field]-sm)*0.4;r.push(sm)}
+  const P=pct(r.map(Math.abs),0.9);
+  if(P<30)return{error:"The motion was too small to measure. Swing a bit faster or wider and try again."};
+  // 3. find reversals (zero crossings with hysteresis)
+  const h=P*0.3,rev=[];let state=0,lastZero=0;
+  for(let i=1;i<r.length;i++){
+    if(Math.sign(r[i])!==Math.sign(r[i-1]))lastZero=i;
+    const s=r[i]>h?1:r[i]<-h?-1:0;
+    if(s&&s!==state){rev.push({i:lastZero,sign:s});state=s}
+  }
+  // half-swing segments between consecutive reversals
+  let seg=[];for(let k=0;k<rev.length-1;k++)seg.push({a:rev[k].i,b:rev[k+1].i,sign:rev[k].sign,dur:T[rev[k+1].i]-T[rev[k].i]});
+  const md=median(seg.map(s=>s.dur));
+  seg=seg.filter(s=>s.dur>md*0.6&&s.dur<md*1.5&&s.dur>100);
+  if(seg.length<4)return{error:"Could not find enough regular swings. Keep a steady back-and-forth rhythm for the whole recording."};
+  const halfMs=median(seg.map(s=>s.dur));
+  const rightSign=rev[0].sign; // user was asked to start toward their right
+  const durP=seg.filter(s=>s.sign===rightSign).map(s=>s.dur),durN=seg.filter(s=>s.sign!==rightSign).map(s=>s.dur);
+  const asym=durP.length&&durN.length?Math.abs(median(durP)-median(durN))/halfMs*100:0;
+  // 4. average speed profile across swings -> position curve
+  const N=32,prof=new Array(N).fill(0);
+  const ends=[];
+  for(const s of seg){
+    const t0=T[s.a],d=T[s.b]-t0,bins=new Array(N).fill(0),cnt=new Array(N).fill(0);
+    for(let i=s.a;i<s.b;i++){const b=Math.min(N-1,Math.floor((T[i]-t0)/d*N));bins[b]+=Math.abs(r[i]);cnt[b]++}
+    const v=bins.map((x,i)=>cnt[i]?x/cnt[i]:0),pk=Math.max(...v)||1;
+    v.forEach((x,i)=>prof[i]+=x/pk);
+    let lo=0;while(lo<N&&v[lo]<pk*0.35)lo++;let hi=0;while(hi<N&&v[N-1-hi]<pk*0.35)hi++;
+    ends.push((lo+hi)/2/N);
+  }
+  const tot=prof.reduce((a,b)=>a+b,0)||1,curve=[0];let acc=0;
+  for(const x of prof){acc+=x/tot;curve.push(round(acc,4))}
+  const mar=Math.round(Math.max(5,Math.min(35,median(ends)*100)));
+  // 5. rough path from linear acceleration (detrended per swing: still at both ends)
+  const PTS=17,pathX=new Array(PTS).fill(0),pathY=new Array(PTS).fill(0);const widths=[],wob=[];
+  for(const s of seg){
+    let vx=0,vy=0,x=0,y=0;const xs=[],ys=[],ts=[];
+    for(let i=s.a+1;i<=s.b;i++){const dt=(T[i]-T[i-1])/1000;vx+=rec[i].ax*dt;vy+=rec[i].ay*dt;xs.push(vx);ys.push(vy);ts.push(T[i]-T[s.a])}
+    const d=T[s.b]-T[s.a],ex=xs.at(-1)||0,ey=ys.at(-1)||0;
+    const px=[0],py=[0];
+    for(let j=1;j<xs.length;j++){const dt=(ts[j]-ts[j-1])/1000,f=ts[j]/d;x+=(xs[j]-ex*f)*dt;y+=(ys[j]-ey*f)*dt;px.push(x);py.push(y)}
+    const sgn=Math.sign(px.at(-1))||1;
+    widths.push(Math.abs(px.at(-1))*100);
+    const yr=py.map((v,j)=>v-py.at(-1)*j/(py.length-1));wob.push((Math.max(...yr)-Math.min(...yr))*100);
+    for(let k=0;k<PTS;k++){const j=Math.round(k/(PTS-1)*(px.length-1));pathX[k]+=px[j]*sgn*100/seg.length;pathY[k]+=yr[j]*100/seg.length}
+  }
+  // 6. orientation from gravity
+  const g=["gx","gy","gz"].map(k=>rec.reduce((a,s)=>a+s[k],0)/rec.length);
+  const roll=Math.atan2(g[0],-g[1])*180/Math.PI,pitch=Math.atan2(g[2],Math.hypot(g[0],g[1]))*180/Math.PI;
+  // 7. capacity
+  const fms=median(frames.slice(5))||16.7,hz=1000/fms;
+  const usable=halfMs*(1-2*mar/100),strobeDiv=$("strobe").checked?2:1;
+  const maxCols=Math.max(1,Math.floor(usable/fms/strobeDiv));
+  const rateHz=rec.length/((T.at(-1)-T[0])/1000);
+  return{
+    format:"air-writer-calibration",version:1,created:new Date().toISOString(),
+    axis:{key:axisKey,name:axisName,peakRate:round(P,1)},
+    direction:{rightSign,forwardSign:-rightSign},
+    swing:{halfPeriodMs:Math.round(halfMs),count:seg.length,asymmetryPct:round(asym,1),positionCurve:curve},
+    path:{widthCm:round(median(widths),1),wobbleCm:round(median(wob),1),avgXcm:pathX.map(v=>round(v,1)),avgYcm:pathY.map(v=>round(v,1)),note:"Rough estimate from integrated acceleration; drift-corrected per swing."},
+    orientation:{gravity:g.map(v=>round(v,2)),rollDeg:Math.round(roll),pitchDeg:Math.round(pitch)},
+    capacity:{refreshHz:Math.round(hz),maxColumns:maxCols},
+    sensor:{rateHz:Math.round(rateHz),samples:rec.length},
+    settings:{axis:axisKey,thr:Math.round(Math.max(10,Math.min(300,P*0.35))),mar,curve:true}
+  };
+}
+
+function applyCal(c){calib=c;setSettings(c.settings);persist();updateCalStatus()}
+$("apply").onclick=()=>{if(pending)applyCal(pending);show("setup")};
+$("back").onclick=()=>show("setup");
+
+// ---------- save / load JSON ----------
+function download(obj){
+  const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="air-writer-calibration.json";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$("resSave").onclick=()=>pending&&download({...pending,displaySettings:getSettings()});
+$("save").onclick=()=>{if(!calib){alert("Calibrate first, then save.");return}download({...calib,displaySettings:getSettings()})};
+$("load").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const c=JSON.parse(await f.text());
+    if(c.format!=="air-writer-calibration")throw new Error("Not an Air Writer calibration file.");
+    applyCal(c);if(c.displaySettings)setSettings(c.displaySettings);persist();
+  }catch(err){alert("Could not load: "+err.message)}
+  e.target.value="";
 };
 }
 </script>

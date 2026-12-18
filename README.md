@@ -36,6 +36,21 @@ This project recreates that effect with **no extra hardware and no app**, using 
 4. **Direction.** On the return swing, columns are drawn in reverse so the text reads correctly both ways.
 5. **Strobe.** Phone screens hold each frame for its whole duration (unlike LEDs, which can flash briefly), which smears the image while the phone moves. Leaving every other frame black sharpens the letters, much like the original's short LED pulses.
 
+### Calibration
+
+Everyone swings differently, and every phone's sensors and screen are different. Tap **Calibrate my swing**, then wave the phone for about 12 seconds as if writing "HELLO", starting with a swing to your right. The page records the motion sensors and works out:
+
+- **Main motion axis:** which gyroscope axis your swing uses most, so it works whether you twist your wrist, sweep your arm, or hold the phone tilted.
+- **Swing timing:** the median one-way swing time, and how much faster you swing one way than the other.
+- **Speed curve:** how your speed changes through each swing (slow at the ends, fast in the middle). Columns are placed by *position* rather than time, so letters stay evenly spaced instead of squashed in the middle.
+- **Dead zones:** how much of each end of the swing is too slow to draw in.
+- **Direction:** which way is "forward" for the viewer, so text isn't mirrored.
+- **Rough 3D path:** estimated swing width and up/down wobble in cm, from acceleration integrated over each swing with drift removed. This is the starting point for future motion correction.
+- **Phone orientation:** tilt, from the gravity vector.
+- **Capacity:** screen refresh rate, and how many columns fit in one swing, with a warning if your message is too long.
+
+The result can be applied right away and saved as a JSON file (`air-writer-calibration.json`), which you can load again later or on another visit. It's also remembered in the browser.
+
 ### Why modern phones help
 
 - **Better motion sensors.** Phones now have accurate gyroscopes as well as accelerometers. Rotation rate is far more reliable for timing a swing than acceleration alone.
